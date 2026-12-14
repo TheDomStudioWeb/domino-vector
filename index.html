@@ -1,0 +1,467 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DOMino Vector · Logos a SVG</title>
+<meta name="description" content="Convertí logos en PNG o JPG a SVG en tu navegador: quitar fondo, colores de marca, modos plano, con detalles y silueta.">
+<meta name="theme-color" content="#0a0a0a">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600&family=Montserrat:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0a0a0a;--pn:#141414;--ln:#2a2a2a;--ink:#ece7da;--mut:#a39d8f;--au:#d4af37;--au2:#f0d36b;--bad:#ff6b61}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Montserrat,system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:Cinzel,Georgia,serif;font-weight:600;line-height:1.05;margin:0}
+button,input,select{font:inherit}
+button{min-height:44px;border-radius:10px;border:1px solid var(--ln);background:#1c1c1c;color:var(--ink);padding:0 16px;cursor:pointer;font-weight:600}
+button:hover{border-color:var(--au)}button:focus-visible,input:focus-visible,label:focus-within{outline:2px solid var(--au2);outline-offset:2px}
+button.oro{background:var(--au);color:#0a0a0a;border-color:var(--au)}button.oro:hover{background:var(--au2)}
+button:disabled{opacity:.45;cursor:default}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{border-bottom:1px solid var(--ln);background:linear-gradient(180deg,#151208,#0a0a0a)}
+.top{max-width:1240px;margin:0 auto;padding:22px 16px 18px;display:flex;flex-wrap:wrap;gap:12px 24px;align-items:end;justify-content:space-between}
+h1{font-size:clamp(30px,5vw,46px);color:var(--au)}
+.top p{margin:6px 0 0;color:var(--mut);max-width:60ch}
+.carga{display:flex;gap:10px;flex-wrap:wrap}
+.carga label{display:inline-flex;align-items:center;min-height:44px;padding:0 18px;border-radius:10px;background:var(--au);color:#0a0a0a;font-weight:700;cursor:pointer}
+.carga input{position:absolute;opacity:0;width:1px;height:1px}
+</style>
+<header><div class="top">
+  <div><h1>DOMino Vector</h1><p>Pasá un logo en PNG o JPG a SVG: limpio, con los colores exactos de la marca y listo para imprimir o usar en cualquier tamaño. Todo pasa en tu navegador; la imagen no se sube a ningún lado.</p></div>
+  <div class="carga"><label for="arch">Subir logo<input id="arch" type="file" accept="image/png,image/jpeg,image/webp,image/gif,image/bmp"></label></div>
+</div></header>
+
+<style>
+main{max-width:1240px;margin:0 auto;padding:18px 16px 40px;display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:18px}
+@media(max-width:900px){main{grid-template-columns:minmax(0,1fr)}}
+.vistas{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+@media(max-width:560px){.vistas{gap:8px}.lienzo{padding:8px}.vista h2{font-size:13px;padding:8px 10px}.vista h2 small{display:none}}
+.vista{background:var(--pn);border:1px solid var(--ln);border-radius:14px;overflow:hidden;display:flex;flex-direction:column}
+.vista h2{font-size:15px;font-family:Montserrat,sans-serif;font-weight:700;padding:10px 14px;border-bottom:1px solid var(--ln);display:flex;justify-content:space-between;gap:8px}
+.vista h2 small{color:var(--mut);font-weight:500}
+.lienzo{aspect-ratio:1/1;display:grid;place-items:center;padding:14px;overflow:hidden;position:relative}
+.lienzo img,.lienzo svg{width:100%;height:100%;object-fit:contain;display:block}
+.lienzo.zoom img,.lienzo.zoom svg{transform:scale(3);transform-origin:var(--zx,50%) var(--zy,50%)}
+.cuadros{background-color:#fff;background-image:linear-gradient(45deg,#e4e4e4 25%,transparent 25%,transparent 75%,#e4e4e4 75%),linear-gradient(45deg,#e4e4e4 25%,transparent 25%,transparent 75%,#e4e4e4 75%);background-size:20px 20px;background-position:0 0,10px 10px}
+.blanco{background:#fff}.negro{background:#000}
+.drop{outline:2px dashed var(--au);outline-offset:-8px}
+.barra{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;align-items:center}
+.barra .seg{display:flex;border:1px solid var(--ln);border-radius:10px;overflow:hidden}
+.seg button{border:0;border-radius:0;background:#161616;font-weight:500;padding:0 12px}
+.seg button[aria-pressed=true]{background:#2a2414;color:var(--au2)}
+.estado{color:var(--mut);font-size:14px;margin-left:auto}
+.nota{color:var(--mut);font-size:13px;margin:10px 0 0}
+</style>
+<main>
+<section>
+  <div class="vistas">
+    <div class="vista"><h2>Original <small id="dimO"></small></h2><div class="lienzo cuadros" id="lzO"><img id="imgO" alt="Imagen original"></div></div>
+    <div class="vista"><h2>SVG <small id="dimS"></small></h2><div class="lienzo cuadros" id="lzS"></div></div>
+  </div>
+  <div class="barra">
+    <div class="seg" role="group" aria-label="Fondo de la vista">
+      <button data-f="cuadros" aria-pressed="true">Transparente</button><button data-f="blanco" aria-pressed="false">Blanco</button><button data-f="negro" aria-pressed="false">Negro</button>
+    </div>
+    <button id="btZoom" aria-pressed="false">Ver de cerca</button>
+    <span class="estado" id="estado" role="status">Preparando el motor…</span>
+  </div>
+  <p class="nota" id="notaEj">Logo de ejemplo. Subí el tuyo con el botón, arrastralo sobre las vistas o pegalo con Ctrl+V.</p>
+</section>
+
+<style>
+aside{display:grid;gap:14px;align-content:start}
+.caja{background:var(--pn);border:1px solid var(--ln);border-radius:14px;padding:14px}
+.caja h2{font-size:17px;color:var(--au);margin-bottom:10px}
+.fila{display:grid;gap:4px;margin:12px 0}
+.fila label{display:flex;justify-content:space-between;gap:8px;font-weight:600;font-size:14px}
+.fila label output{color:var(--au2);font-weight:700}
+.fila small{color:var(--mut);font-size:13px;line-height:1.35}
+input[type=range]{width:100%;accent-color:var(--au);height:32px}
+.chk{display:flex;gap:10px;align-items:center;font-weight:600;font-size:14px;min-height:44px}
+.chk input{width:20px;height:20px;accent-color:var(--au)}
+.paleta{display:grid;gap:8px}
+.modos{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}.modos button{padding:0 6px;font-size:14px}
+.color{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:10px;align-items:center;background:#1a1a1a;border:1px solid var(--ln);border-radius:10px;padding:6px 8px}
+.color.off{opacity:.5}
+.color input[type=color]{width:44px;height:44px;border:0;padding:0;background:none;cursor:pointer;border-radius:8px}
+.color input[type=text]{width:100%;min-height:44px;background:#0f0f0f;border:1px solid var(--ln);border-radius:8px;color:var(--ink);padding:0 10px;font-size:16px;text-transform:uppercase}
+.color small{display:block;color:var(--mut);font-size:12px}
+.color .x{min-height:36px;padding:0 10px;font-size:13px}
+.acciones{display:grid;gap:8px}
+.acciones .dos{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
+.peso{color:var(--mut);font-size:13px;margin:0}
+</style>
+<aside>
+  <div class="caja">
+    <h2>Tipo de logo</h2>
+    <div class="seg modos" role="group" aria-label="Tipo de logo">
+      <button data-m="plano" aria-pressed="true">Plano</button><button data-m="detalle" aria-pressed="false">Con detalles</button><button data-m="silueta" aria-pressed="false">Silueta</button>
+    </div>
+    <p class="nota" id="ayudaModo"></p>
+    <div class="fila" id="filaUmb" hidden><label for="umb">Corte entre dibujo y base <output id="oUmb"></output></label>
+      <input id="umb" type="range" min="2" max="95" step="1" value="20"><small>Bajalo si se pierden partes de las letras; subilo si se pega la textura de la base al dibujo.</small>
+      <label class="chk"><input type="checkbox" id="inv"> Invertir dibujo y base</label></div>
+    <h2 style="margin-top:14px">Colores</h2>
+    <div class="fila" id="filaCol"><label for="nCol">Cantidad de colores <output id="oCol">Automático</output></label>
+      <input id="nCol" type="range" min="0" max="12" step="1" value="0"><small>En automático detecta los colores planos del logo y descarta los bordes borrosos.</small></div>
+    <div class="paleta" id="paleta"></div>
+    <p class="nota">Tocá un color para cambiarlo por el código exacto de la marca (por ejemplo #E31B23).</p>
+  </div>
+  <div class="caja">
+    <h2>Fondo</h2>
+    <label class="chk"><input type="checkbox" id="qFondo" checked> Quitar el fondo</label>
+    <div class="fila"><label for="tol">Tolerancia del fondo <output id="oTol"></output></label>
+      <input id="tol" type="range" min="4" max="60" step="1" value="22"><small>Subila si quedan restos del fondo alrededor del logo; bajala si se come partes del dibujo.</small></div>
+  </div>
+  <div class="caja">
+    <h2>Trazo</h2>
+    <div class="fila"><label for="suav">Suavidad de las curvas <output id="oSuav"></output></label>
+      <input id="suav" type="range" min="0" max="1.3" step="0.05" value="1"><small>Menos: esquinas filosas (letras rectas). Más: curvas redondeadas.</small></div>
+    <div class="fila"><label for="limp">Limpieza de manchas <output id="oLimp"></output></label>
+      <input id="limp" type="range" min="0" max="60" step="1" value="4"><small>Borra puntitos sueltos de hasta ese tamaño.</small></div>
+    <div class="fila"><label for="prec">Precisión <output id="oPrec"></output></label>
+      <input id="prec" type="range" min="1" max="3" step="1" value="3"><small>Más precisión trabaja la imagen más grande: mejor detalle, un poco más lento.</small></div>
+  </div>
+  <div class="caja acciones">
+    <button class="oro" id="btBajar" disabled>Descargar SVG</button>
+    <div class="dos"><button id="btCopiar" disabled>Copiar código</button><button id="btRestaurar">Valores iniciales</button></div>
+    <p class="peso" id="peso"></p>
+  </div>
+</aside>
+</main>
+
+<style>
+footer{border-top:1px solid var(--ln);color:var(--mut);font-size:13px}
+footer div{max-width:1240px;margin:0 auto;padding:16px;display:flex;flex-wrap:wrap;gap:6px 16px;justify-content:space-between}
+footer a{color:var(--au)}
+</style>
+<footer><div><span>Desarrollado por <b style="color:var(--ink)">The DOM Studio Web</b> · Estructura y potencia digital</span><a href="https://thedomstudioweb.github.io/">thedomstudioweb.github.io</a></div></footer>
+
+<script type="module" src="potrace.js"></script>
+<script type="module">
+{
+const $ = (id) => document.getElementById(id);
+const P = window.Potrace;
+const est = (t) => { $('estado').textContent = t; };
+
+// ── Color: sRGB → Lab (distancias como las ve el ojo) ──
+const lin = (c) => { c /= 255; return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; };
+const LIN = new Float32Array(256).map((_, i) => lin(i));
+const f3 = (t) => t > 0.008856 ? Math.cbrt(t) : 7.787 * t + 16 / 116;
+function lab(r, g, b) {
+  const R = LIN[r], G = LIN[g], B = LIN[b];
+  const x = f3((R * 0.4124 + G * 0.3576 + B * 0.1805) / 0.95047), y = f3(R * 0.2126 + G * 0.7152 + B * 0.0722), z = f3((R * 0.0193 + G * 0.1192 + B * 0.9505) / 1.08883);
+  return [116 * y - 16, 500 * (x - y), 200 * (y - z)];
+}
+const d2 = (a, b) => (a[0] - b[0]) ** 2 + (a[1] - b[1]) ** 2 + (a[2] - b[2]) ** 2;
+const hex = (c) => '#' + c.map((v) => Math.round(v).toString(16).padStart(2, '0')).join('').toUpperCase();
+const deHex = (h) => { const m = /^#?([0-9a-f]{6})$/i.exec(String(h).trim()); return m ? [0, 2, 4].map((i) => parseInt(m[1].slice(i, i + 2), 16)) : null; };
+
+// ── Estado ──
+const S = { modo: 'plano', nombre: 'logo', img: null, W: 0, H: 0, px: null, labs: null, fondo: null, fondoTransp: false, pal: [], capas: null, svg: '', vista: 'cuadros', zoom: false };
+const DEF = { nCol: 0, tol: 22, suav: 1, limp: 4, prec: 3, qFondo: true, inv: false };
+
+// ── Preparar la imagen: tamaño de trabajo, píxeles, color de fondo ──
+function preparar(img) {
+  const ow = img.naturalWidth, oh = img.naturalHeight, lado = Math.max(ow, oh);
+  const meta = [700, 1100, 1600][+$('prec').value - 1];
+  const k = Math.min(meta / lado, 4);
+  const W = Math.max(1, Math.round(ow * k)), H = Math.max(1, Math.round(oh * k));
+  const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+  const cx = cv.getContext('2d', { willReadFrequently: true }); cx.imageSmoothingQuality = 'high'; cx.drawImage(img, 0, 0, W, H);
+  const px = cx.getImageData(0, 0, W, H).data, n = W * H, labs = new Float32Array(n * 3);
+  let transp = 0;
+  for (let i = 0; i < n; i++) { const o = i * 4; if (px[o + 3] < 128) transp++; const L = lab(px[o], px[o + 1], px[o + 2]); labs[i * 3] = L[0]; labs[i * 3 + 1] = L[1]; labs[i * 3 + 2] = L[2]; }
+  // Fondo: si la imagen ya es transparente, listo; si no, el color que más se repite en el borde
+  const borde = [], add = (x, y) => { const o = (y * W + x) * 4; if (px[o + 3] >= 128) borde.push([px[o], px[o + 1], px[o + 2]]); };
+  for (let x = 0; x < W; x += 2) { add(x, 0); add(x, H - 1); } for (let y = 0; y < H; y += 2) { add(0, y); add(W - 1, y); }
+  const cub = new Map(); borde.forEach((c) => { const key = c.map((v) => v >> 4).join(','); const e = cub.get(key) || { n: 0, s: [0, 0, 0] }; e.n++; c.forEach((v, j) => e.s[j] += v); cub.set(key, e); });
+  let mejor = null; cub.forEach((e) => { if (!mejor || e.n > mejor.n) mejor = e; });
+  Object.assign(S, { W, H, ow, oh, px, labs, fondoTransp: transp / n > 0.02, fondo: mejor ? mejor.s.map((v) => v / mejor.n) : [255, 255, 255] });
+  S.fondoLab = lab(...S.fondo.map(Math.round));
+}
+
+// ── Silueta: separa dibujo y base por la luz (L de Lab), con corte automático (Otsu) ──
+function candidatos() {
+  const { W, H, px, labs } = S, n = W * H, quitar = $('qFondo').checked && !S.fondoTransp, tol2 = (+$('tol').value) ** 2, ok = new Uint8Array(n);
+  for (let i = 0; i < n; i++) { if (px[i * 4 + 3] < 128) continue; if (quitar && d2([labs[i * 3], labs[i * 3 + 1], labs[i * 3 + 2]], S.fondoLab) < tol2) continue; ok[i] = 1; }
+  return ok;
+}
+// Diferencia con la base: pesa más el tono que la luz (un brillo o una sombra sobre la base no es dibujo)
+function distBase(i) { const { labs } = S, b = S.baseLab; return Math.sqrt(((labs[i * 3] - b[0]) * 0.5) ** 2 + (labs[i * 3 + 1] - b[1]) ** 2 + (labs[i * 3 + 2] - b[2]) ** 2); }
+function detectarSilueta(nuevoCorte) {
+  const { labs, W, H, px } = S, n = W * H, ok = candidatos();
+  if (nuevoCorte || !S.baseLab) { // base = el color que más se repite en el logo (cuadritos de 4 unidades Lab)
+    const bins = new Map();
+    for (let i = 0; i < n; i += 2) if (ok[i]) { const k = Math.round(labs[i * 3] / 4) + ',' + Math.round(labs[i * 3 + 1] / 4) + ',' + Math.round(labs[i * 3 + 2] / 4); const e = bins.get(k) || [0, 0, 0, 0]; e[0]++; e[1] += labs[i * 3]; e[2] += labs[i * 3 + 1]; e[3] += labs[i * 3 + 2]; bins.set(k, e); }
+    let m = null; bins.forEach((e) => { if (!m || e[0] > m[0]) m = e; });
+    if (!m) return [];
+    S.baseLab = [m[1] / m[0], m[2] / m[0], m[3] / m[0]];
+  }
+  const hist = new Float64Array(101); let tot = 0;
+  for (let i = 0; i < n; i++) if (ok[i]) { hist[Math.min(100, Math.round(distBase(i)))]++; tot++; }
+  if (!tot) return [];
+  if (nuevoCorte) { // corte automático (Otsu) y un poco más abajo, para no perder el lado en sombra de los trazos
+    let sum = 0; for (let t = 0; t <= 100; t++) sum += t * hist[t];
+    let sB = 0, wB = 0, mejor = 0, corte = 30;
+    for (let t = 0; t <= 100; t++) { wB += hist[t]; if (!wB) continue; const wF = tot - wB; if (!wF) break; sB += t * hist[t]; const v = wB * wF * (sB / wB - (sum - sB) / wF) ** 2; if (v > mejor) { mejor = v; corte = t; } }
+    $('umb').value = Math.max(5, Math.min(95, Math.round(corte * 0.8)));
+    $('inv').checked = false; $('oUmb').textContent = $('umb').value;
+  }
+  const corte = +$('umb').value, inv = $('inv').checked, sumas = [[0, 0, 0, 0], [0, 0, 0, 0]];
+  for (let i = 0; i < n; i++) if (ok[i]) { const dib = (distBase(i) > corte) !== inv, s = sumas[dib ? 0 : 1], o = i * 4; if (!dib || distBase(i) > corte * 1.8 || inv) { s[0] += px[o]; s[1] += px[o + 1]; s[2] += px[o + 2]; s[3]++; } }
+  return sumas.map((s, g) => s[3] ? { rgb: [s[0] / s[3], s[1] / s[3], s[2] / s[3]], lab: lab(...[s[0] / s[3], s[1] / s[3], s[2] / s[3]].map(Math.round)), on: true, rol: g ? 'base' : 'dibujo' } : null).filter(Boolean);
+}
+function etiquetarSilueta() {
+  const { W, H } = S, n = W * H, ok = candidatos(), corte = +$('umb').value, inv = $('inv').checked, lb = new Int8Array(n).fill(-1);
+  const iD = S.pal.findIndex((p) => p.rol === 'dibujo'), iB = S.pal.findIndex((p) => p.rol === 'base');
+  for (let i = 0; i < n; i++) if (ok[i]) lb[i] = (distBase(i) > corte) !== inv ? iD : iB;
+  return lb;
+}
+
+// ── Colores del logo: k-means solo sobre zonas planas (sin los bordes borrosos) ──
+function detectarColores() {
+  const { W, H, px, labs } = S, n = W * H, tol2 = (+$('tol').value) ** 2, quitar = $('qFondo').checked && !S.fondoTransp;
+  const mues = [], paso = Math.max(1, Math.floor(n / 60000));
+  for (let i = W + 1; i < n - W - 1; i += paso) {
+    const o = i * 4; if (px[o + 3] < 200) continue;
+    const c = [labs[i * 3], labs[i * 3 + 1], labs[i * 3 + 2]];
+    if (quitar && d2(c, S.fondoLab) < tol2) continue;
+    let plano = true;
+    for (const j of [i - 1, i + 1, i - W, i + W]) { if (px[j * 4 + 3] < 200 || d2(c, [labs[j * 3], labs[j * 3 + 1], labs[j * 3 + 2]]) > 36) { plano = false; break; } }
+    if (plano || S.modo === 'detalle') mues.push(c);
+  }
+  if (!mues.length) return [];
+  const pedido = +$('nCol').value, k = Math.min(pedido || (S.modo === 'detalle' ? 12 : 8), mues.length);
+  // k-means++
+  const cen = [mues[Math.floor(mues.length / 2)]];
+  while (cen.length < k) {
+    let tot = 0; const ds = mues.map((m) => { const d = Math.min(...cen.map((c) => d2(m, c))); tot += d; return d; });
+    if (!tot) break; let r = Math.random() * tot, i = 0; while ((r -= ds[i]) > 0 && i < ds.length - 1) i++; cen.push(mues[i]);
+  }
+  let asig = new Int32Array(mues.length);
+  for (let it = 0; it < 14; it++) {
+    const s = cen.map(() => [0, 0, 0, 0]);
+    mues.forEach((m, i) => { let b = 0, bd = Infinity; cen.forEach((c, j) => { const d = d2(m, c); if (d < bd) { bd = d; b = j; } }); asig[i] = b; const t = s[b]; t[0] += m[0]; t[1] += m[1]; t[2] += m[2]; t[3]++; });
+    s.forEach((t, j) => { if (t[3]) cen[j] = [t[0] / t[3], t[1] / t[3], t[2] / t[3]]; });
+  }
+  let gr = cen.map((c, j) => ({ lab: c, n: 0 })); asig.forEach((a) => gr[a].n++);
+  gr = gr.filter((g) => g.n > 0);
+  if (!pedido) { // automático: unir parecidos y descartar los muy chicos
+    gr.sort((a, b) => b.n - a.n);
+    const out = [];
+    const une = S.modo === 'detalle' ? 9 : 15;
+    gr.forEach((g) => { const p = out.find((o) => d2(o.lab, g.lab) < une * une); if (p) { p.lab = p.lab.map((v, i) => (v * p.n + g.lab[i] * g.n) / (p.n + g.n)); p.n += g.n; } else out.push({ ...g }); });
+    const tot = out.reduce((t, g) => t + g.n, 0);
+    gr = out.filter((g) => g.n / tot > 0.004);
+  }
+  // Color de cada grupo en RGB: promedio real de sus píxeles planos
+  return gr.sort((a, b) => b.n - a.n).map((g) => ({ lab: g.lab, rgb: labARgb(g.lab), on: true }));
+}
+function labARgb(L) { // Lab → sRGB
+  const fy = (L[0] + 16) / 116, fx = fy + L[1] / 500, fz = fy - L[2] / 200, inv = (t) => t ** 3 > 0.008856 ? t ** 3 : (t - 16 / 116) / 7.787;
+  const X = inv(fx) * 0.95047, Y = inv(fy), Z = inv(fz) * 1.08883;
+  const g = (c) => Math.max(0, Math.min(255, 255 * (c <= 0.0031308 ? 12.92 * c : 1.055 * c ** (1 / 2.4) - 0.055)));
+  return [g(X * 3.2406 - Y * 1.5372 - Z * 0.4986), g(-X * 0.9689 + Y * 1.8758 + Z * 0.0415), g(X * 0.0557 - Y * 0.204 + Z * 1.057)];
+}
+
+// ── Asignar cada píxel a un color (o al fondo). Los píxeles de borde (difuminados o medio transparentes)
+//    solo pueden tomar un color que esté pegado a ellos: así no aparecen contornos de otro color ──
+function etiquetar() {
+  if (S.modo === 'silueta') return etiquetarSilueta();
+  const detalle = S.modo === 'detalle';
+  const { W, H, px, labs } = S, n = W * H, quitar = $('qFondo').checked && !S.fondoTransp, tol2 = (+$('tol').value) ** 2;
+  const cand = S.pal.map((p, i) => ({ lab: p.lab, i })); if (quitar) cand.push({ lab: S.fondoLab, i: -1 });
+  const cerca = (i, lista) => { let b = -1, bd = Infinity; for (const k of lista) { const d = d2([labs[i * 3], labs[i * 3 + 1], labs[i * 3 + 2]], k.lab); if (d < bd) { bd = d; b = k.i; } } return b; };
+  const lb = new Int8Array(n), plano = new Uint8Array(n);
+  for (let i = 0; i < n; i++) {
+    const a = px[i * 4 + 3];
+    if (a < 128) { lb[i] = -1; plano[i] = 1; continue; }
+    const c = [labs[i * 3], labs[i * 3 + 1], labs[i * 3 + 2]];
+    if (quitar && d2(c, S.fondoLab) < tol2) { lb[i] = -1; plano[i] = 1; continue; }
+    let pl = a >= 250; const x = i % W;
+    if (pl) for (const j of [x > 0 ? i - 1 : i, x < W - 1 ? i + 1 : i, i >= W ? i - W : i, i < n - W ? i + W : i]) {
+      if (px[j * 4 + 3] < 250 || d2(c, [labs[j * 3], labs[j * 3 + 1], labs[j * 3 + 2]]) > 64) { pl = false; break; }
+    }
+    plano[i] = pl || detalle ? 1 : 0; lb[i] = cerca(i, cand);
+  }
+  // Bordes: elegir solo entre los colores de los píxeles planos de alrededor (5×5)
+  const out = new Int8Array(lb), cnt = new Int32Array(S.pal.length + 1);
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    const i = y * W + x; if (plano[i]) continue;
+    cnt.fill(0); let hay = 0;
+    for (let dy = -2; dy <= 2; dy++) { const yy = y + dy; if (yy < 0 || yy >= H) continue; for (let dx = -2; dx <= 2; dx++) { const xx = x + dx; if (xx < 0 || xx >= W) continue; const j = yy * W + xx; if (plano[j]) { cnt[lb[j] + 1]++; hay++; } } }
+    if (!hay) continue;
+    if (px[i * 4 + 3] < 250) { let b = 0; for (let k = 1; k < cnt.length; k++) if (cnt[k] > 0 && (b === 0 || cnt[k] > cnt[b])) b = k; out[i] = b - 1; continue; } // más de media tinta: color del dibujo
+    const lista = cand.filter((k) => cnt[k.i + 1] > 0); if (lista.length) out[i] = cerca(i, lista);
+  }
+  // Mayoría 3×3: limpia el serrucho que queda (no en «Con detalles»: se comería los trazos finos)
+  const fin = new Int8Array(out);
+  if (detalle) return fin;
+  for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++) {
+    const i = y * W + x; cnt.fill(0);
+    for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) cnt[out[i + dy * W + dx] + 1]++;
+    let b = out[i], bn = cnt[b + 1]; for (let k = 0; k < cnt.length; k++) if (cnt[k] > bn) { bn = cnt[k]; b = k - 1; }
+    if (bn >= 5) fin[i] = b;
+  }
+  return fin;
+}
+
+// ── Trazar: una capa por color, de la más grande a la más chica; cada capa se extiende debajo de las siguientes (sin rendijas) ──
+async function trazar() {
+  const { W, H } = S, n = W * H, lb = etiquetar();
+  const cuenta = new Array(S.pal.length).fill(0); for (let i = 0; i < n; i++) if (lb[i] >= 0) cuenta[lb[i]]++;
+  const orden = S.pal.map((_, i) => i).filter((i) => S.pal[i].on && cuenta[i] > 0).sort((a, b) => cuenta[b] - cuenta[a]);
+  const rango = new Int8Array(S.pal.length).fill(-1); orden.forEach((c, r) => rango[c] = r);
+  const opts = { turdsize: Math.round(+$('limp').value * (W / 700) ** 2), turnpolicy: 4, alphamax: +$('suav').value, opticurve: 1, opttolerance: 0.2, pathonly: false, extractcolors: false, posterizelevel: 2, posterizationalgorithm: 0 };
+  const capas = [];
+  for (let r = 0; r < orden.length; r++) {
+    est('Trazando color ' + (r + 1) + ' de ' + orden.length + '…'); await new Promise(requestAnimationFrame);
+    const im = new ImageData(W, H), d = im.data;
+    for (let i = 0; i < n; i++) { const v = lb[i] >= 0 && rango[lb[i]] >= r ? 0 : 255; const o = i * 4; d[o] = d[o + 1] = d[o + 2] = v; d[o + 3] = 255; }
+    const svg = await P.potrace(im, opts);
+    const g = /<g transform="([^"]+)"[^>]*>([\s\S]*?)<\/g>/.exec(svg);
+    if (g && g[2].includes('<path')) capas.push({ c: orden[r], t: g[1], p: g[2].replace(/\s+/g, ' ').trim() });
+  }
+  S.capas = capas;
+}
+
+// ── Armar el SVG final con los colores elegidos ──
+function armar() {
+  if (!S.capas) return;
+  const { W, H, ow, oh } = S, quitar = $('qFondo').checked && !S.fondoTransp;
+  const fondo = quitar || S.fondoTransp ? '' : `<rect width="${W}" height="${H}" fill="${hex(S.fondo)}"/>`;
+  const cuerpo = S.capas.map((k) => `<g transform="${k.t}" fill="${hex(S.pal[k.c].rgb)}">${k.p}</g>`).join('');
+  S.svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${ow}" height="${oh}">${fondo}${cuerpo}</svg>`;
+  $('lzS').innerHTML = S.svg;
+  const kb = new Blob([S.svg]).size / 1024;
+  $('dimS').textContent = S.capas.length + (S.capas.length === 1 ? ' color' : ' colores');
+  $('peso').textContent = 'Archivo SVG de ' + (kb < 100 ? kb.toFixed(1) : Math.round(kb)) + ' KB · ' + ow + ' × ' + oh + ' px de base, se agranda sin perder calidad.';
+  $('btBajar').disabled = !bajar; $('btCopiar').disabled = false;
+  est('Listo.');
+}
+
+// ── Paleta editable ──
+function pintarPaleta() {
+  $('paleta').innerHTML = S.pal.map((p, i) => `<div class="color${p.on ? '' : ' off'}" data-i="${i}">
+    <input type="color" value="${hex(p.rgb).toLowerCase()}" aria-label="Color ${i + 1}">
+    <div><input type="text" value="${hex(p.rgb)}" maxlength="7" aria-label="Código del color ${i + 1}" spellcheck="false"><small>${p.rol === 'dibujo' ? 'Dibujo (letras y detalles)' : p.rol === 'base' ? 'Base (Quitar = solo el dibujo)' : i === 0 ? 'Color principal' : 'Color ' + (i + 1)}</small></div>
+    <button class="x" aria-pressed="${!p.on}">${p.on ? 'Quitar' : 'Volver'}</button></div>`).join('') || '<p class="nota">No se encontraron colores. Bajá la tolerancia del fondo.</p>';
+}
+$('paleta').addEventListener('input', (e) => {
+  const fila = e.target.closest('.color'); if (!fila) return; const p = S.pal[+fila.dataset.i];
+  const c = e.target.type === 'color' ? deHex(e.target.value) : deHex(e.target.value);
+  if (!c) return; p.rgb = c; p.editado = true;
+  if (e.target.type === 'color') fila.querySelector('input[type=text]').value = hex(c); else fila.querySelector('input[type=color]').value = hex(c).toLowerCase();
+  armar();
+});
+$('paleta').addEventListener('click', (e) => {
+  const b = e.target.closest('.x'); if (!b) return; const p = S.pal[+b.closest('.color').dataset.i]; p.on = !p.on; pintarPaleta(); rehacer(false);
+});
+
+// ── Flujo ──
+let corriendo = false, pendiente = null;
+async function rehacer(colores) {
+  if (!S.img) return;
+  if (corriendo) { pendiente = pendiente || colores; return; }
+  corriendo = true;
+  try {
+    if (colores === 'todo' || colores === 'corte') { if (colores === 'todo') { est('Leyendo la imagen…'); await new Promise(requestAnimationFrame); preparar(S.img); } colores = colores === 'corte' ? 'corte' : true; }
+    if (colores) { est('Buscando los colores…'); await new Promise(requestAnimationFrame); const antes = S.pal; S.pal = S.modo === 'silueta' ? detectarSilueta(colores !== 'corte') : detectarColores();
+      if (S.modo === 'silueta') S.pal.forEach((q) => { const a = antes.find((x) => x.rol === q.rol); if (a) { q.on = a.on; if (a.editado) { q.rgb = a.rgb; q.editado = true; } } });
+      pintarPaleta(); }
+    await trazar(); armar();
+  } catch (e) { console.error(e); est('No se pudo trazar esta imagen. Probá con menos colores o más tolerancia.'); }
+  corriendo = false;
+  if (pendiente !== null) { const c = pendiente; pendiente = null; rehacer(c); }
+}
+let t0; const luego = (c) => { clearTimeout(t0); t0 = setTimeout(() => rehacer(c), 280); };
+
+const salidas = { umb: (v) => v, nCol: (v) => +v ? v : 'Automático', tol: (v) => v, suav: (v) => (+v).toFixed(2), limp: (v) => v + ' px', prec: (v) => ['Normal', 'Alta', 'Máxima'][v - 1] };
+const outId = { umb: 'oUmb', nCol: 'oCol', tol: 'oTol', suav: 'oSuav', limp: 'oLimp', prec: 'oPrec' };
+const mostrar = () => Object.keys(salidas).forEach((k) => { $(outId[k]).textContent = salidas[k]($(k).value); });
+$('nCol').addEventListener('input', () => { mostrar(); luego(true); });
+$('umb').addEventListener('input', () => { mostrar(); luego('corte'); });
+$('inv').addEventListener('change', () => luego('corte'));
+const AYUDA = { plano: 'Para logos de colores lisos: limpia los bordes y deja un SVG liviano.', detalle: 'Para logos con relieve, sombras o letras finas: usa más tonos y no recorta los trazos delgados. El archivo queda más pesado.', silueta: 'Separa el dibujo de la base por la luz: ideal para letras grabadas, sellos, vinilo, láser o bordado. Después podés poner el color exacto de cada parte.' };
+function ponerModo(m) {
+  S.modo = m; document.querySelectorAll('.modos button').forEach((b) => b.setAttribute('aria-pressed', b.dataset.m === m));
+  $('ayudaModo').textContent = AYUDA[m]; $('filaUmb').hidden = m !== 'silueta'; $('filaCol').hidden = m === 'silueta';
+}
+document.querySelectorAll('.modos button').forEach((b) => b.onclick = () => { ponerModo(b.dataset.m); rehacer(true); });
+ponerModo('plano');
+$('tol').addEventListener('input', () => { mostrar(); luego(true); });
+$('qFondo').addEventListener('change', () => luego(true));
+$('suav').addEventListener('input', () => { mostrar(); luego(false); });
+$('limp').addEventListener('input', () => { mostrar(); luego(false); });
+$('prec').addEventListener('input', () => { mostrar(); luego('todo'); });
+$('btRestaurar').onclick = () => { ponerModo('plano'); Object.entries(DEF).forEach(([k, v]) => { const el = $(k); if (el.type === 'checkbox') el.checked = v; else el.value = v; }); mostrar(); rehacer('todo'); };
+
+function cargar(blob, nombre) {
+  if (!blob || !/^image\//.test(blob.type)) { est('Ese archivo no es una imagen.'); return; }
+  const url = URL.createObjectURL(blob), img = new Image();
+  img.onload = () => {
+    S.img = img; S.nombre = String(nombre || 'logo').replace(/\.[^.]+$/, '').replace(/[^\p{L}\p{N} _.-]/gu, '').trim() || 'logo';
+    $('imgO').src = url; $('dimO').textContent = img.naturalWidth + ' × ' + img.naturalHeight + ' px'; $('notaEj').hidden = true;
+    rehacer('todo');
+  };
+  img.onerror = () => est('No se pudo abrir la imagen.');
+  img.src = url;
+}
+$('arch').addEventListener('change', (e) => { const f = e.target.files[0]; if (f) cargar(f, f.name); e.target.value = ''; });
+document.addEventListener('paste', (e) => { const it = [...(e.clipboardData || {}).items || []].find((x) => x.type.startsWith('image/')); if (it) cargar(it.getAsFile(), 'logo-pegado'); });
+const vistas = document.querySelector('.vistas');
+['dragenter', 'dragover'].forEach((ev) => vistas.addEventListener(ev, (e) => { e.preventDefault(); vistas.classList.add('drop'); }));
+['dragleave', 'drop'].forEach((ev) => vistas.addEventListener(ev, (e) => { e.preventDefault(); vistas.classList.remove('drop'); }));
+vistas.addEventListener('drop', (e) => { const f = e.dataTransfer.files[0]; if (f) cargar(f, f.name); });
+
+// Vista: fondo y zoom
+document.querySelectorAll('.seg button[data-f]').forEach((b) => b.onclick = () => {
+  S.vista = b.dataset.f; document.querySelectorAll('.seg button[data-f]').forEach((x) => x.setAttribute('aria-pressed', x === b));
+  ['lzO', 'lzS'].forEach((id) => { $(id).classList.remove('cuadros', 'blanco', 'negro'); $(id).classList.add(S.vista); });
+});
+$('btZoom').onclick = () => { S.zoom = !S.zoom; $('btZoom').setAttribute('aria-pressed', S.zoom); $('btZoom').textContent = S.zoom ? 'Ver completo' : 'Ver de cerca'; ['lzO', 'lzS'].forEach((id) => $(id).classList.toggle('zoom', S.zoom)); };
+['lzO', 'lzS'].forEach((id) => $(id).addEventListener('pointermove', (e) => {
+  if (!S.zoom) return; const r = e.currentTarget.getBoundingClientRect(), zx = ((e.clientX - r.left) / r.width * 100) + '%', zy = ((e.clientY - r.top) / r.height * 100) + '%';
+  ['lzO', 'lzS'].forEach((j) => { $(j).style.setProperty('--zx', zx); $(j).style.setProperty('--zy', zy); });
+}));
+
+// Salidas: copiar y descargar
+$('btCopiar').onclick = async () => { try { await navigator.clipboard.writeText(S.svg); est('Código SVG copiado.'); } catch { est('No se pudo copiar desde acá. Probá con Descargar.'); } };
+let bajar = null;
+$('btBajar').onclick = async () => {
+  if (!bajar || !S.svg) return;
+  try { await bajar.save({ filename: S.nombre + '.svg', data: new Blob([S.svg], { type: 'image/svg+xml' }) }); est('SVG guardado.'); }
+  catch (e) { est('No se guardó el archivo. Podés usar Copiar código.'); }
+};
+// Dentro de claude.ai la descarga pasa por el permiso «downloads»; abierta como archivo local o en otra web, es una descarga común del navegador
+const descargaComun = { save: async ({ filename, data }) => { const u = URL.createObjectURL(data), a = document.createElement('a'); a.href = u; a.download = filename; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 4000); } };
+if (window.claude && claude.use) claude.use('downloads').then((d) => { bajar = d; if (d && S.svg) $('btBajar').disabled = false; if (!d) $('btBajar').title = 'Descarga no disponible en esta vista: usá Copiar código'; }).catch(() => {});
+else bajar = descargaComun;
+
+// Ejemplo al abrir
+function ejemplo() {
+  const c = document.createElement('canvas'); c.width = 520; c.height = 360; const x = c.getContext('2d');
+  x.fillStyle = '#eeeeee'; x.fillRect(0, 0, 520, 360);
+  x.fillStyle = '#c8102e'; x.beginPath(); x.arc(150, 170, 110, 0, Math.PI * 2); x.fill();
+  x.fillStyle = '#eeeeee'; x.beginPath(); x.arc(150, 170, 62, 0, Math.PI * 2); x.fill();
+  x.fillStyle = '#1d3557'; x.beginPath(); x.moveTo(250, 70); x.lineTo(470, 70); x.lineTo(400, 270); x.lineTo(320, 270); x.closePath(); x.fill();
+  x.fillStyle = '#1d3557'; x.font = 'bold 52px Montserrat, Arial, sans-serif'; x.fillText('Logo', 300, 330);
+  c.toBlob((b) => { cargar(b, 'logo-ejemplo'); setTimeout(() => $('notaEj').hidden = false, 50); });
+}
+mostrar();
+P.init().then(() => { est('Listo para trazar.'); ejemplo(); }).catch(() => est('No se pudo iniciar el motor de trazado.'));
+}
+</script>
+<script>if ('serviceWorker' in navigator) addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));</script>
+</body>
+</html>
